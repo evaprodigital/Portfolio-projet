@@ -103,6 +103,7 @@ dl{margin:12px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}dt{f
 #rf{display:flex;flex-wrap:wrap;gap:10px 28px}
 table{border-collapse:collapse;width:100%;margin-top:20px;font-variant-numeric:tabular-nums}th{text-align:left;padding:0 10px 0 0;border-bottom:2px solid var(--ink)}th button{background:none;color:inherit;padding:0;min-height:44px;font-size:15px;white-space:nowrap}th button[data-on]::after{content:" ↓"}th button[data-on=up]::after{content:" ↑"}
 td{padding:6px 10px 6px 0;border-bottom:1px solid #d8ccb4;white-space:nowrap}td.n{white-space:normal}td button{background:none;color:inherit;text-align:left;padding:0;min-height:40px;line-height:1.2}td small{display:block;font-weight:400;font-size:14px;color:var(--soft)}tbody tr{cursor:pointer}tbody tr:hover td{background:#ece1c8}
+.tw{margin-top:20px}.tw table{margin-top:0}.tw.open{max-height:min(560px,70dvh);overflow:auto;border:1px solid #d8ccb4;border-radius:12px;padding:0 14px;overscroll-behavior:contain}.tw.open th{position:sticky;top:0;z-index:2;background:var(--sand);padding-top:12px;padding-bottom:8px}#tm{display:block;margin:14px auto 0;background:var(--ink);color:#fff;border-radius:999px;padding:12px 24px;min-height:46px;font-weight:700}#tm:hover{background:var(--green)}
 @media(max-width:760px){.w{display:none}td button{font-size:15px}td,th{padding-right:8px}}
 #bonus{background:var(--green);color:#fff}.bo{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
 .bo button{background:var(--b);color:var(--f);text-align:left;border-radius:12px;padding:14px 18px 16px;display:flex;flex-direction:column;transition:transform .2s}.bo button:hover{transform:translateY(-5px)}.bo canvas{width:100%;aspect-ratio:1;max-width:190px;align-self:center;pointer-events:none}.bo b{font-size:24px;font-weight:900;line-height:1.1}.bo span{font-weight:400;font-size:15px;line-height:1.35;margin-top:4px}
@@ -114,7 +115,7 @@ td{padding:6px 10px 6px 0;border-bottom:1px solid #d8ccb4;white-space:nowrap}td.
 </style>
 <section class="band" id="recap"><h2 id="rT"></h2><p>Un sommet par randonnée, dans l'ordre : plus il est haut, plus j'ai grimpé. Plus il est large, plus j'ai marché.</p>
 <div class="pick" id="rf" role="group" aria-label="Filtrer par pays"></div><div id="pk"></div><p class="nt">Touche un sommet ou une ligne pour ouvrir la randonnée. Les balades retrouvées dans Maps sont dans le tableau, avec le signe ≈, mais pas dans les totaux.</p>
-<table><thead><tr><th><button data-c="d" data-on="down">Randonnée</button></th><th><button data-c="km">Distance</button></th><th><button data-c="up">Dénivelé</button></th><th class="w"><button data-c="t">Temps</button></th><th class="w"><button data-c="r">Pente</button></th></tr></thead><tbody id="tb"></tbody></table></section>
+<div class="tw" id="rl"><table><thead><tr><th><button data-c="d" data-on="down">Randonnée</button></th><th><button data-c="km">Distance</button></th><th><button data-c="up">Dénivelé</button></th><th class="w"><button data-c="t">Temps</button></th><th class="w"><button data-c="r">Pente</button></th></tr></thead><tbody id="tb"></tbody></table></div><button id="tm" aria-expanded="false" aria-controls="rl"></button></section>
 <section class="band" id="bonus"><h2>Pour aller plus loin</h2><div class="bo">
 <button data-pop="p-wrap" style="--b:#f2c14e;--f:#33251a"><canvas data-o="sac" width="360" height="360"></canvas><b>Mon Wrapped</b><span>Mes randos en huit écrans</span></button>
 <button data-pop="p-def" style="--b:#fff;--f:#33251a"><canvas data-o="medaille" width="360" height="360"></canvas><b>Mes défis</b><span id="dk"></span></button>
@@ -355,15 +356,17 @@ $('wk').innerHTML=[['Nouvelle-Zélande',784],['Canada',215],['Royaume-Uni',42],[
 
 // ---------- Récap : le massif et le tableau
 $('rT').textContent=`${Q.length} randonnées, ${Math.round(S(Q,'km'))} km et ${nf(S(Q,'up'))} m de montée`;
-let zone='',so='d',up=false;const slope=r=>r.up/r.km;
+let zone='',so='d',up=false,all=false;const NS=8;const slope=r=>r.up/r.km;
 const table=()=>{const l=RD.filter(r=>r.km>=.3&&(!zone||r.z===zone)).sort((a,b)=>{const g=r=>so==='d'?Date.parse(r.d)+id(r):so==='r'?(r.g?-1:slope(r)):r[so]??-1;return (up?1:-1)*(g(a)-g(b))});
- $('tb').innerHTML=l.map(r=>`<tr data-r="${id(r)}"><td class="n"><button>${r.n}</button><small>${r.l}, ${day(r.d,{day:'numeric',month:'short',year:'numeric'})}</small></td><td>${r.g?'≈ ':''}${nf(r.km)} km</td><td>${r.g?'non mesuré':nf(r.up)+' m'}</td><td class="w">${hm(r.t)}</td><td class="w">${r.g?'':Math.round(slope(r))+' m par km'}</td></tr>`).join('');
+ $('rl').classList.toggle('open',all);$('tm').hidden=l.length<=NS;$('tm').setAttribute('aria-expanded',all);$('tm').textContent=all?'Réduire la liste':`Voir les ${l.length-NS} autres randonnées`;
+ $('tb').innerHTML=(all?l:l.slice(0,NS)).map(r=>`<tr data-r="${id(r)}"><td class="n"><button>${r.n}</button><small>${r.l}, ${day(r.d,{day:'numeric',month:'short',year:'numeric'})}</small></td><td>${r.g?'≈ ':''}${nf(r.km)} km</td><td>${r.g?'non mesuré':nf(r.up)+' m'}</td><td class="w">${hm(r.t)}</td><td class="w">${r.g?'':Math.round(slope(r))+' m par km'}</td></tr>`).join('');
  for(const b of document.querySelectorAll('th button')){const on=b.dataset.c===so;on?b.dataset.on=up?'up':'down':delete b.dataset.on}};
+$('tm').onclick=()=>{all=!all;table();if(!all)$('rl').scrollTop=0,$('rf').scrollIntoView({block:'start'})};
 document.querySelector('thead').onclick=e=>{const b=e.target.closest('button');if(!b)return;up=so===b.dataset.c?!up:false;so=b.dataset.c;table()};
 const peaks=()=>{const l=Q.filter(r=>!zone||r.z===zone),W=$('pk').clientWidth,H=330,n=l.length,w=Math.max(W,n*26+80),st=(w-80)/n,y=u=>H-26-u/1272*230,big=new Set([...l].sort((a,b)=>b.up-a.up).slice(0,n>10?5:3));let last=-1;
  const g=l.map((r,i)=>{const x=40+st*(i+.5),hw=14+Math.sqrt(r.km)*(n>10?11:22),t=y(r.up),sn=H-26-t>60?`<path fill="#fff" d="M${x} ${t}l${hw*.3} ${(H-26-t)*.3}l${-hw*.14}-7l${-hw*.16} 9l${-hw*.15}-8l${-hw*.15} 6Z"/>`:'';return [r,x,t,`<g class="p" data-r="${id(r)}"><title>${r.n} : ${nf(r.up)} m, ${nf(r.km)} km</title><path class="r" d="M${x-hw} ${H-26}L${x} ${t}L${x+hw} ${H-26}Z" fill="${r.z==='N'?(i%2?'#7a4a2b':'#94623c'):i%2?'#2f5d3a':'#47784f'}" fill-opacity=".93"/>${sn}</g>`]});
  $('pk').innerHTML=`<svg width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" role="img" aria-label="Dénivelé de chaque randonnée">${[...g].sort((a,b)=>b[0].up-a[0].up).map(q=>q[3]).join('')}<rect y="${H-26}" width="${w}" height="26" fill="#2f5d3a"/>${g.filter(q=>big.has(q[0])).map(([r,x,t],i,B)=>{const nx=B[i+1],an=x>w-90||nx&&nx[1]-x<90&&Math.abs(nx[2]-t)<60?'end':x<90?'start':'middle';const s=r.n.split(/,| et | Track| Alpine| Coast/)[0].replace('Pouakai Tarns','Pouakai');return `<text text-anchor="${an}" x="${x}" y="${t-24}">${s}</text><text text-anchor="${an}" x="${x}" y="${t-8}" style="font-weight:900">${nf(r.up)} m</text>`}).join('')}</svg>`};
-pick($('rf'),[['','Tout'],['N','Nouvelle-Zélande'],['F','France'],['Q','Québec']],v=>{zone=v;peaks();table()});const roP=new ResizeObserver(peaks);roP.observe($('pk').parentNode);
+pick($('rf'),[['','Tout'],['N','Nouvelle-Zélande'],['F','France'],['Q','Québec']],v=>{zone=v;all=false;peaks();table()});const roP=new ResizeObserver(peaks);roP.observe($('pk').parentNode);
 
 // ---------- Wrapped
 {let n=0,L=[];const C=[['#2f5d3a','#fff'],['#f2c14e','#33251a'],['#7a4a2b','#fff'],['#dfe8cf','#33251a']];
